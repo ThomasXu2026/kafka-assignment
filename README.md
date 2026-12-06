@@ -39,9 +39,9 @@ docker compose down
 
 The database and Kafka logs persist across restarts in Docker volumes.
 
-## Deploy for submission
+## Streamlit Community Cloud
 
-Run the same Compose stack on a Linux host with Docker and a public HTTPS endpoint. Keep the dashboard bound to loopback and configure the reverse proxy to forward HTTP and WebSocket requests from the public hostname to port 8501. Keep Kafka and the database inside the stack. Leave the stack running during grading, test the public link from another network, then replace the local dashboard link at the top of this README with the public URL.
+Deploy the `main` branch with `dashboard.py` as the entry point and Python 3.14. Community Cloud installs Java from `packages.txt`. The app starts a single-node Apache Kafka broker and the same producer and consumer scripts used by Compose. The dashboard reads their records from SQLite. Allow time for the Kafka download and startup on a cold launch. The hosted demo uses the app instance's local storage and generates fresh data after a restart.
 
 ## References
 

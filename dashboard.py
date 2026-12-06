@@ -1,3 +1,4 @@
+import os
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
@@ -5,10 +6,21 @@ import pandas as pd
 import streamlit as st
 
 from database import connect, initialize
-from settings import HOT_THRESHOLD
+from settings import DATABASE_PATH, HOT_THRESHOLD
 
 st.set_page_config(page_title="Building Temperature Monitor", layout="wide")
 st.title("Building Temperature Monitor")
+
+
+@st.cache_resource
+def start_hosted_pipeline():
+    from cloud_pipeline import CloudPipeline
+
+    return CloudPipeline(DATABASE_PATH)
+
+
+# Compose supplies its own broker and consumers. Cloud runs the same code locally.
+pipeline = None if os.getenv("KAFKA_BOOTSTRAP") else start_hosted_pipeline()
 
 
 @st.fragment(run_every="2s")
@@ -30,7 +42,7 @@ def show_readings():
             parse_dates=["minute_utc"])
 
     if readings.empty:
-        st.info("Waiting for new sensor readings.")
+        st.info(pipeline.status if pipeline else "Waiting for new sensor readings.")
         return
 
     latest = readings.iloc[-1]
