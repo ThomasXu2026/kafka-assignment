@@ -1,6 +1,6 @@
 # Building Temperature Stream
 
-Local dashboard: http://localhost:8501
+[Live dashboard on Streamlit Community Cloud](https://kafka-assignment-9zms7ysuhcs6yerzps7dja.streamlit.app/)
 
 This project simulates temperature and humidity sensors in a lobby, meeting room, and server room. The server room occasionally warms up for several consecutive readings so the dashboard can show how long a hot period lasts.
 
