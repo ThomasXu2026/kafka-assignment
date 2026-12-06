@@ -1,0 +1,73 @@
+name: building-temperature-stream
+
+x-app: &app
+  build: .
+  image: building-temperature-stream:local
+  restart: unless-stopped
+  environment:
+    KAFKA_BOOTSTRAP: kafka:9092
+    DATABASE_PATH: /data/building.db
+  volumes:
+    - readings:/data
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  topic:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "kafka:9092", "--create", "--if-not-exists", "--topic", "building-temperature", "--partitions", "3", "--replication-factor", "1"]
+
+  producer:
+    <<: *app
+    depends_on:
+      topic:
+        condition: service_completed_successfully
+    command: ["python", "producer.py"]
+
+  storage:
+    <<: *app
+    depends_on:
+      topic:
+        condition: service_completed_successfully
+    command: ["python", "consumer.py", "storage"]
+
+  analytics:
+    <<: *app
+    depends_on:
+      topic:
+        condition: service_completed_successfully
+    command: ["python", "consumer.py", "analytics"]
+
+  dashboard:
+    <<: *app
+    command: ["streamlit", "run", "dashboard.py", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false"]
+    ports:
+      - "${DASHBOARD_BIND:-127.0.0.1}:${DASHBOARD_PORT:-8501}:8501"
+
+volumes:
+  readings:
+  kafka-data:
