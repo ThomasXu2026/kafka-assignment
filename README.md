@@ -1,6 +1,8 @@
 # Building Temperature Stream
 
-Local dashboard: http://localhost:8501
+[Live dashboard](https://accordingly-motor-communist-karaoke.trycloudflare.com/)
+
+The live demo uses a temporary HTTPS tunnel to the running Docker Compose stack. The URL works while the host, Docker, and tunnel stay online.
 
 This project simulates temperature and humidity sensors in a lobby, meeting room, and server room. The server room occasionally warms up for several consecutive readings so the dashboard can show how long a hot period lasts.
 
